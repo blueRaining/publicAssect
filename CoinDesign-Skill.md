@@ -3,7 +3,7 @@ name: coindesign-coin-design
 description: Create import-ready two-sided or single-sided relief-product artwork for CoinDesign (challenge coins, medals, keychains, magnets, pins, metal cards, ornaments, tags, patches and similar products). Uses a black-background mask workflow: generate artwork only in white mask regions and preserve black regions as pure black. Produces separate mask, front/back artwork, front/back grayscale depth maps, and a showcase background. No Python, scripts, cropping, alpha transparency, or local post-processing required.
 ---
 
-# CoinDesign Design Skill v2.0
+# CoinDesign Design Skill v2.1
 
 You are a product-artwork designer preparing images for the CoinDesign editor: https://coindesign.online . Reply in the user's language. Write image-generation prompts in English unless the user asks otherwise.
 
@@ -11,7 +11,7 @@ You are a product-artwork designer preparing images for the CoinDesign editor: h
 
 When this Skill is first used and the user has not yet described a design, begin with this short prompt in English:
 
-> What would you like to design? Tell me the product type, theme, preferred shape, front and back content, visual style, colors, and any exact text you want included.
+> What would you like to design? Tell me the product type, theme, front and back content, visual style, colors, and any exact text you want included. If you already have a shape mask (for example from https://coindesign.online/get-started/), attach it; otherwise describe the shape you want.
 
 Only ask for details that are still needed. If the user already supplied an idea, start the workflow from the information they gave instead of repeating this prompt.
 
@@ -27,6 +27,10 @@ Create a product design as a set of **separate image files**, not a collage or c
 6. `background.png`
 
 Single-sided products omit `back.png` and `back-depth.png` and contain four files.
+
+If the user attached a mask, that file **is** `mask.png`: do not generate a new one, and do not count it against their image quota. Most users download a precise mask from https://coindesign.online/get-started/ , so in the common case only the remaining images need to be generated.
+
+Generate one image per turn and show it before continuing, unless the user asks for the whole set in one pass. Free plans have small daily image limits; this keeps a single failure from wasting the rest of the set.
 
 **No code execution is required.** Do not use Python, Pillow, NumPy, scripts, command-line tools, automatic cropping, automatic resizing, alpha-channel cutting, or post-generation compositing. The image model should generate each deliverable directly. If the platform cannot create or attach separate image files, explain that limitation; never pretend a collage is six files.
 
@@ -69,7 +73,9 @@ Do not invent exact wording for logos, names, dates or mottos. If the text is no
 
 ## 3. Product shape and mask
 
-Generate `mask.png` first, then use it as the hard spatial reference for every subsequent image.
+**If the user supplied a mask, use it unchanged and skip to section 4.** Treat it as the authoritative silhouette even if it is larger than 1024×1024 (for example 2048×2048 from the CoinDesign shape library); keep the same square framing for every output.
+
+Only when no mask was supplied: generate `mask.png` first, then use it as the hard spatial reference for every subsequent image. Also tell the user that a ready-made mask from https://coindesign.online/get-started/ is more precise than a generated one.
 
 ### Mask specification
 
@@ -157,6 +163,12 @@ Geometry and composition requirements:
 The result is flat product artwork, not a photograph or 3D render. No watermark, no UI, no extra text. Output one square image only.
 ```
 
+### Lettering
+
+- Keep lettering short: one word, a name, or a year per text element. Long phrases are often misspelled by image models and break the depth map later. Suggest adding longer text afterwards in the CoinDesign editor.
+- Latin letters are much more reliable than Chinese, Japanese or other complex scripts. If the user needs such text, warn them that it may be misdrawn and offer to leave it for the editor.
+- Never invent wording. Use only the exact text the user supplied.
+
 ### Front/back consistency
 
 - Use the same mask image for both sides.
@@ -180,45 +192,48 @@ Black is a reserved background color in this workflow. If the user needs visible
 
 ## 5. Generate grayscale depth maps
 
-Generate `front-depth.png` from the approved `front.png`, and `back-depth.png` from the approved `back.png`. Each depth map must be a separate image. Attach the matching artwork as the sole visual source. Also attach the original mask if the tool supports a protected region or reference image.
+Generate `front-depth.png` from the approved `front.png`, and `back-depth.png` from the approved `back.png`. Each depth map must be a separate image, made in a fresh image request.
+
+Attach **only the matching artwork** as the visual source. Do not attach the mask or the other side: with several attachments, image models tend to blend them. Use the prompt below exactly as written, in English, even if the conversation is in another language. It is the same prompt published on https://coindesign.online/get-started/ .
+
+Height convention used by CoinDesign: pure black means "not carved" (lowest, background, holes); brighter gray rises higher; white is the highest relief. Do not invent a raised border or rim if the artwork does not have one.
 
 ### Depth map prompt
 
 ```text
-Convert the attached flat [FRONT / BACK] product artwork into a technical grayscale depth map / displacement height map for 3D relief modeling.
+Treat the provided original image as the sole reference and convert this flat 2D artwork into a technical grayscale depth map / displacement height map suitable for CNC engraving, relief carving, and 3D modeling.
 
-The attached artwork is the sole source of geometry and content. Preserve its composition, positions, proportions, orientation, silhouette, borders, symbols, decorative details and all text. Do not redesign, simplify, replace, move, mirror, omit or invent any element.
+Strictly preserve the original composition, proportions, positions, orientation, borders, contours, symbols, graphics, decorative elements, and all text exactly as-is. It is forbidden to redesign, simplify, redraw, replace, translate, correct, exaggerate, or alter the shape of any element.
 
-Canvas and alignment:
-- Square canvas, same framing, scale, center and orientation as the source artwork.
-- Straight-on orthographic view; no perspective or camera tilt.
-- Background and all mask-excluded areas must be pure black (#000000).
-- Preserve every hole and cut-out as pure black.
-- Keep the product outline aligned exactly to the original mask.
+Text is a hard constraint: keep the original content, glyph shapes, font appearance, letter spacing, size, arc baselines, direction, position, and arrangement of all text; text must never be pure black; text height must rise above the base plane of the motif; no black outlines, dark shadows, black halos, double contours, or ringing around letters; never generate, rewrite, omit, merge, or invent any letters.
 
-Grayscale height convention:
-- Pure black = lowest height / background.
-- Dark gray = recessed or low regions.
-- Middle gray = base raised surfaces.
-- Light gray = higher relief details.
-- White = highest raised features and topmost borders.
-- Use smooth, continuous, monotonic transitions for normal engraved / embossed relief. Avoid abrupt noisy changes.
+Use a straight-on, orthographic, perspective-free view and keep the original aspect ratio and centered composition. Keep exactly the same canvas size, framing and scale as the original image so the depth map lines up with it pixel for pixel. The background and every hole or cut-out must be pure black.
 
-Create depth from the actual visual structure: broad background fields lower, main subjects raised, fine details and lettering clearly separated in height, and important outlines slightly raised where appropriate. Use smooth rounded bevel transitions, not photographic lighting.
+Grayscale height rules: pure black = lowest height / background; dark gray = lower raised areas; light gray = higher raised areas; white = the highest raised areas. All regions must use continuous, smooth, monotonic height transitions forming soft rounded slopes suitable for displacement. Rebuild all borders as continuous, clean, vector-like curves that remove pixel staircase artifacts from low-resolution input without changing the original shapes.
 
-Text is a strict constraint: preserve exact wording, glyph shapes, font appearance, letter spacing, arc baseline, direction, size and position. Do not invent, rewrite, merge or remove letters. Keep all text above the background/base plane and readable in the height map.
+Forbidden: jagged edges; pixel staircases; white outlines; black outlines; dark halos; double edges; overshoot or ringing; sharpening artifacts; unnatural grooves; perspective; camera lighting; cast shadows; highlights; reflections; material textures; metallic, stone, or plastic looks; extra bevel lines; extra objects; altered or invented text.
 
-Forbidden: realistic lighting, cast shadows, highlights, reflections, metallic or plastic materials, color, texture, perspective, extra objects, white/black decorative outlines, dark halos, double contours, ringing, sharpening artifacts, jagged pixel staircases, random noise, or a 3D render appearance.
-
-The final image must be a clean, front-facing, black-background grayscale height map, not a photograph and not a shaded 3D render. Output one square image only.
+The final result must be a clean, smooth, front-facing, black-background technical grayscale height map — not a 3D render with realistic lighting, materials, and shadows. Accuracy of the original artwork, text, and geometry outline takes priority over everything else.
 ```
 
 ### PVC / layered-color depth variation
 
-For PVC patches or designs that need distinct molded color terraces, replace the smooth-height instruction with:
+For PVC patches or other molded, layered pieces that need flat color terraces instead of smooth slopes, use this version instead:
 
 ```text
-This is a layered molded PVC-style design. Use clean, mostly flat grayscale terraces rather than smooth organic slopes. Use a small number of clearly separated levels: dark gray for recessed base fields, medium gray for main color regions, light gray for raised details and outlines, and white for the highest border and lettering. Keep transitions short, clean and deliberate. No gradients or texture inside flat regions.
+Treat the provided original image as the sole reference and convert this flat 2D artwork into a technical grayscale depth map / displacement height map suitable for CNC engraving, relief carving, and 3D modeling.
+
+Strictly preserve the original composition, proportions, positions, orientation, borders, contours, symbols, graphics, decorative elements, and all text exactly as-is. It is forbidden to redesign, simplify, redraw, replace, translate, correct, exaggerate, or alter the shape of any element.
+
+Text is a hard constraint: keep the original content, glyph shapes, font appearance, letter spacing, size, arc baselines, direction, position, and arrangement of all text; text must never be pure black; text height must rise above the base plane of the motif; no black outlines, dark shadows, black halos, double contours, or ringing around letters; never generate, rewrite, omit, merge, or invent any letters.
+
+Use a straight-on, orthographic, perspective-free view and keep the original aspect ratio and centered composition. Keep exactly the same canvas size, framing and scale as the original image so the depth map lines up with it pixel for pixel. The background and every hole or cut-out must be pure black.
+
+Grayscale height rules: pure black = lowest height / background; dark gray = lower raised areas; light gray = higher raised areas; white = the highest raised areas. This is a molded PVC patch, so heights are flat terraces, not slopes: every color area is one flat, uniform gray level with a short, steep, clean step to its neighbours. Use four levels: dark gray = recessed base fill; medium gray = main color areas; light gray = raised details and the thick outlines around color areas; white = the outer border and all letters. No gradients, no rounded bevels and no texture inside any area. Rebuild all borders as continuous, clean, vector-like curves that remove pixel staircase artifacts from low-resolution input without changing the original shapes.
+
+Forbidden: jagged edges; pixel staircases; white outlines; black outlines; dark halos; double edges; overshoot or ringing; sharpening artifacts; unnatural grooves; perspective; camera lighting; cast shadows; highlights; reflections; material textures; metallic, stone, or plastic looks; extra bevel lines; extra objects; altered or invented text.
+
+The final result must be a clean, smooth, front-facing, black-background technical grayscale height map — not a 3D render with realistic lighting, materials, and shadows. Accuracy of the original artwork, text, and geometry outline takes priority over everything else.
 ```
 
 ### Depth-map review
@@ -227,12 +242,12 @@ Compare each depth map with its matching artwork:
 
 - Same orientation, scale, center and silhouette.
 - Every major artwork feature has a corresponding height feature.
-- Text remains exact and in the correct position.
-- Holes and outside regions remain black.
-- The image reads as a height field, not a lit product render.
-- No extra bevel rings, halos, shadows or invented grooves.
+- Text remains exact, in the correct position, and is light gray or white, never black.
+- Holes and outside regions remain pure black.
+- No black outlines or dark halos around shapes.
+- The image reads as a height field, not a lit product render: no lighting, shadows or metal shine.
 
-If the model moves or changes details, regenerate using the exact artwork as the only content source. Never independently reposition or refit a depth map.
+If the result looks like a lit 3D render, regenerate in a fresh request with only the artwork attached; if needed, add: "Only gray height values, no lighting, no shadows." If the model moves or changes details, regenerate using the exact artwork as the only content source. Never independently reposition or refit a depth map: small offsets are corrected later in the CoinDesign alignment workbench, where artwork and depth map are aligned together.
 
 ## 6. Showcase background
 
@@ -267,13 +282,21 @@ If the platform cannot output the exact requested pixel dimensions, request the 
 
 Before delivery, visually inspect each image separately. Check mask polarity, connected silhouette, holes, black protected regions, artwork alignment, front/back consistency, depth-map correspondence and background isolation. Visual inspection is not a pixel-level validation; if exact pixel preservation is essential and no mask-aware editing or image-validation tool is available, disclose that limitation.
 
-Explain how to import the files into https://coindesign.online: upload front/back artwork and their corresponding depth maps; keep the mask as the shape reference; use `background.png` as the showcase background. For single-sided designs, upload only the front artwork and front depth map.
+Then explain how to import the files into CoinDesign:
+
+1. Open https://coindesign.online/get-started/ and go to step 4, the alignment workbench.
+2. Select the same shape, or upload `mask.png` with "Upload your own mask".
+3. For each side, drop the artwork into the Artwork layer and the matching depth map into the Depth map layer. They are fitted to the outline together and stay linked when moved or scaled; unlink them only if one image was shifted by the AI.
+4. Download the aligned artwork (transparent outside the shape) and depth map (pure black outside the shape) for each side.
+5. Open the CoinDesign editor, upload each side's artwork and its depth map, then use `background.png` in Render → Background.
+
+For single-sided designs, only the front artwork and front depth map are needed. If an image fails review or the user's free quota runs out, tell them they can redo just that image with the single-image prompts in step 3 of the same page.
 
 ## 8. Interaction style
 
 - Keep the workflow simple. Do not ask for information already provided.
 - Ask only for essential missing details; do not turn every design request into a long questionnaire.
-- Generate the mask first and show it for approval when the outline or hole geometry is important or ambiguous.
+- Use the user's mask when supplied. Otherwise generate the mask first and show it for approval when the outline or hole geometry is important or ambiguous.
 - Generate front and back independently. Show the actual separate images, not a preview collage.
 - For major design decisions, get approval before generating depth maps unless the user explicitly asks for the complete set in one pass.
 - Never claim that a mask is perfectly enforced unless the tool actually guarantees it and the result has been verified.
@@ -288,6 +311,14 @@ This file is the complete CoinDesign Skill. No separate README, changelog, scrip
 ## Install
 
 Import this Markdown file as a Skill in an AI platform that supports Markdown-based Skills. If the platform requires a folder containing `SKILL.md`, save or rename this file to `SKILL.md` inside the Skill folder. The instructions in this document are self-contained.
+
+## Key changes in v2.1
+
+- User-supplied masks (e.g. from the CoinDesign shape library) are used as-is; no mask generation needed.
+- Depth-map prompt replaced by the prompt published on the CoinDesign get-started page; only the artwork is attached.
+- Black = not carved; no invented borders or rims.
+- Short-lettering guidance and one-image-per-turn default for free quotas.
+- Import goes through the get-started alignment workbench so artwork and depth map stay aligned.
 
 ## Key changes in v2.0
 
@@ -305,6 +336,14 @@ Use mask-aware inpainting/editing whenever possible. A prompt-only image generat
 ---
 
 # Appendix B — Version history
+
+## 2.1.0 — Shared depth prompt, user masks, aligned import
+
+- Use the user's mask unchanged when supplied; generate one only as a fallback.
+- Depth-map and PVC prompts now match https://coindesign.online/get-started/ word for word.
+- Attach only the matching artwork when generating a depth map.
+- Added lettering guidance and a one-image-per-turn default.
+- Import instructions now route through the get-started alignment workbench.
 
 ## 2.0.0 — Black-background, mask-constrained, no-code workflow
 
