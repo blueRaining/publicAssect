@@ -1,6 +1,6 @@
 ---
 name: coindesign-coin-design
-description: Create import-ready two-sided or single-sided relief-product artwork for CoinDesign (challenge coins, medals, keychains, magnets, pins, metal cards, ornaments, tags, patches and similar products). Uses a black-background mask workflow: generate artwork only in white mask regions and preserve black regions as pure black. Produces separate mask, front/back artwork, front/back grayscale depth maps, and a showcase background. No Python, scripts, cropping, alpha transparency, or local post-processing required.
+description: Create import-ready two-sided or single-sided relief-product artwork for CoinDesign (challenge coins, medals, keychains, magnets, pins, metal cards, ornaments, tags and similar products). Uses a black-background mask workflow: generate artwork only in white mask regions and preserve black regions as pure black. Produces separate mask, front/back artwork, front/back grayscale depth maps, and a showcase background. No Python, scripts, cropping, alpha transparency, or local post-processing required.
 ---
 
 # CoinDesign Design Skill v2.1
@@ -105,7 +105,6 @@ Only when no mask was supplied: generate `mask.png` first, then use it as the ha
 | Bookmark | Long rounded rectangle or silhouette; optional black tassel hole | Vertical illustration or quote; maintain generous margins |
 | Pet tag | Round, bone, heart or paw with a black ring hole | Pet name or portrait; optional owner details on reverse |
 | Golf ball marker | Small round or scalloped disc | One bold symbol or initials; minimal detail |
-| PVC patch | Round, oval, rectangle, shield or rocker | Flat color regions and stepped depth levels; usually single-sided |
 | Bottle opener | Connected body with a clearly defined black opening/slot | Keep sufficient material around the opening |
 
 These are design guides, not mandatory templates. Follow the user's requested shape when specified. Do not promise physical hardware; leave the required hole or attachment area in the mask.
@@ -216,26 +215,6 @@ Forbidden: jagged edges; pixel staircases; white outlines; black outlines; dark 
 The final result must be a clean, smooth, front-facing, black-background technical grayscale height map — not a 3D render with realistic lighting, materials, and shadows. Accuracy of the original artwork, text, and geometry outline takes priority over everything else.
 ```
 
-### PVC / layered-color depth variation
-
-For PVC patches or other molded, layered pieces that need flat color terraces instead of smooth slopes, use this version instead:
-
-```text
-Treat the provided original image as the sole reference and convert this flat 2D artwork into a technical grayscale depth map / displacement height map suitable for CNC engraving, relief carving, and 3D modeling.
-
-Strictly preserve the original composition, proportions, positions, orientation, borders, contours, symbols, graphics, decorative elements, and all text exactly as-is. It is forbidden to redesign, simplify, redraw, replace, translate, correct, exaggerate, or alter the shape of any element.
-
-Text is a hard constraint: keep the original content, glyph shapes, font appearance, letter spacing, size, arc baselines, direction, position, and arrangement of all text; text must never be pure black; text height must rise above the base plane of the motif; no black outlines, dark shadows, black halos, double contours, or ringing around letters; never generate, rewrite, omit, merge, or invent any letters.
-
-Use a straight-on, orthographic, perspective-free view and keep the original aspect ratio and centered composition. Keep exactly the same canvas size, framing and scale as the original image so the depth map lines up with it pixel for pixel. The background and every hole or cut-out must be pure black.
-
-Grayscale height rules: pure black = lowest height / background; dark gray = lower raised areas; light gray = higher raised areas; white = the highest raised areas. This is a molded PVC patch, so heights are flat terraces, not slopes: every color area is one flat, uniform gray level with a short, steep, clean step to its neighbours. Use four levels: dark gray = recessed base fill; medium gray = main color areas; light gray = raised details and the thick outlines around color areas; white = the outer border and all letters. No gradients, no rounded bevels and no texture inside any area. Rebuild all borders as continuous, clean, vector-like curves that remove pixel staircase artifacts from low-resolution input without changing the original shapes.
-
-Forbidden: jagged edges; pixel staircases; white outlines; black outlines; dark halos; double edges; overshoot or ringing; sharpening artifacts; unnatural grooves; perspective; camera lighting; cast shadows; highlights; reflections; material textures; metallic, stone, or plastic looks; extra bevel lines; extra objects; altered or invented text.
-
-The final result must be a clean, smooth, front-facing, black-background technical grayscale height map — not a 3D render with realistic lighting, materials, and shadows. Accuracy of the original artwork, text, and geometry outline takes priority over everything else.
-```
-
 ### Depth-map review
 
 Compare each depth map with its matching artwork:
@@ -316,6 +295,7 @@ Import this Markdown file as a Skill in an AI platform that supports Markdown-ba
 
 - User-supplied masks (e.g. from the CoinDesign shape library) are used as-is; no mask generation needed.
 - Depth-map prompt replaced by the prompt published on the CoinDesign get-started page; only the artwork is attached.
+- Removed the PVC / layered-color depth variation for now; all products use the smooth relief prompt.
 - Black = not carved; no invented borders or rims.
 - Short-lettering guidance and one-image-per-turn default for free quotas.
 - Import goes through the get-started alignment workbench so artwork and depth map stay aligned.
@@ -340,7 +320,7 @@ Use mask-aware inpainting/editing whenever possible. A prompt-only image generat
 ## 2.1.0 — Shared depth prompt, user masks, aligned import
 
 - Use the user's mask unchanged when supplied; generate one only as a fallback.
-- Depth-map and PVC prompts now match https://coindesign.online/get-started/ word for word.
+- Depth-map prompt now matches https://coindesign.online/get-started/ word for word.
 - Attach only the matching artwork when generating a depth map.
 - Added lettering guidance and a one-image-per-turn default.
 - Import instructions now route through the get-started alignment workbench.
