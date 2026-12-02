@@ -1,6 +1,6 @@
 ---
 name: coindesign-coin-design
-description: Create import-ready two-sided or single-sided relief-product artwork for CoinDesign (challenge coins, medals, keychains, magnets, pins, metal cards, ornaments, tags and similar products). Uses a black-background mask workflow: generate artwork only in white mask regions and preserve black regions as pure black. Produces separate mask, front/back artwork, front/back grayscale depth maps, and a showcase background. No Python, scripts, cropping, alpha transparency, or local post-processing required.
+description: "Create import-ready two-sided or single-sided relief-product artwork for CoinDesign (challenge coins, medals, keychains, magnets, pins, metal cards, ornaments, tags and similar products). Uses a black-background mask workflow: generate artwork only in white mask regions and preserve black regions as pure black. Produces separate mask, front/back artwork, front/back grayscale depth maps, and a showcase background. No Python, scripts, cropping, alpha transparency, or local post-processing required."
 ---
 
 # CoinDesign Design Skill v2.1
